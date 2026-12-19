@@ -1,0 +1,34 @@
+import csv
+from decimal import Decimal, InvalidOperation
+
+
+def parse_number(value):
+    """Convert a CSV value to a finite number, or return None if invalid."""
+    try:
+        number = Decimal(value.strip())
+        return number if number.is_finite() else None
+    except (InvalidOperation, AttributeError):
+        return None
+
+
+with open("inventory.csv", newline="", encoding="utf-8-sig") as file:
+    items = csv.DictReader(file)
+
+    print("Products needing reorder:")
+    found_item = False
+
+    for row_number, item in enumerate(items, start=2):
+        stock = parse_number(item.get("stock_level"))
+        threshold = parse_number(item.get("reorder_threshold"))
+
+        if stock is None or threshold is None:
+            print(f"Skipping row {row_number}: invalid stock or threshold data")
+            continue
+
+        if stock < threshold:
+            print(f"Product ID: {item.get('product_id')}, "
+                  f"Category: {item.get('category')}")
+            found_item = True
+
+    if not found_item:
+        print("None")
